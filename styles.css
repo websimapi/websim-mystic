@@ -158,6 +158,15 @@ button.primary {
     pointer-events: auto;
 }
 
+#camera-joystick-zone {
+    position: absolute;
+    bottom: 20px;
+    right: 140px;
+    width: 120px;
+    height: 120px;
+    pointer-events: auto;
+}
+
 #action-buttons {
     position: absolute;
     bottom: 30px;

@@ -205,8 +205,8 @@ export class Horse {
 
         const createWing = (side) => {
              const wingGroup = new THREE.Group();
-             // Attach slightly higher and pushed back
-             wingGroup.position.set(side * 0.55, 0.5, -0.5); 
+             // Attach slightly higher and moved a bit forward to align with body length
+             wingGroup.position.set(side * 0.55, 0.5, -0.2); 
              
              // Wing Arm (Bone structure)
              const armGeo = new THREE.BoxGeometry(1.0, 0.08, 0.15);

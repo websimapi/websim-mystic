@@ -7,6 +7,9 @@ import { Horse } from './game/Horse.js';
 const state = {
     mode: 'customization', // 'customization' | 'gameplay'
     input: { x: 0, y: 0 },
+    cameraInput: { x: 0, y: 0 },
+    cameraAngle: 0,
+    cameraPitch: 0,
     sprint: false
 };
 
@@ -65,6 +68,26 @@ joystickManager.on('move', (evt, data) => {
 joystickManager.on('end', () => {
     state.input.x = 0;
     state.input.y = 0;
+});
+
+// Camera joystick
+const cameraJoystickManager = nipplejs.create({
+    zone: document.getElementById('camera-joystick-zone'),
+    mode: 'static',
+    position: { left: '50%', top: '50%' },
+    color: 'white'
+});
+
+cameraJoystickManager.on('move', (evt, data) => {
+    if (data.vector) {
+        state.cameraInput.x = data.vector.x;
+        state.cameraInput.y = data.vector.y;
+    }
+});
+
+cameraJoystickManager.on('end', () => {
+    state.cameraInput.x = 0;
+    state.cameraInput.y = 0;
 });
 
 // Keyboard Fallback
@@ -177,12 +200,18 @@ function setMode(newMode) {
         document.getElementById('action-buttons').style.display = 'flex';
         document.getElementById('minimap-container').style.display = 'block';
         document.getElementById('joystick-zone').style.display = 'block';
+        document.getElementById('camera-joystick-zone').style.display = 'block';
+
+        // Initialize camera orbit behind horse
+        state.cameraAngle = horse.mesh.rotation.y + Math.PI;
+        state.cameraPitch = 0;
     } else {
         customPanel.classList.add('active');
         hudPanel.style.pointerEvents = 'none';
         document.getElementById('action-buttons').style.display = 'none';
         document.getElementById('minimap-container').style.display = 'none';
         document.getElementById('joystick-zone').style.display = 'none';
+        document.getElementById('camera-joystick-zone').style.display = 'none';
         
         // Reset horse position for preview
         horse.mesh.position.set(0, 0, 0);
@@ -243,23 +272,26 @@ function animate() {
         // Input processing
         if (state.input.x !== 0 || state.input.y !== 0) {
             horse.speed = moveSpeed;
-            // Calculate target rotation based on joystick
-            const angle = Math.atan2(state.input.x, state.input.y);
-            const targetRotation = angle + camera.rotation.y; // Relative to camera? No, keep simple
-            
-            // For simple TPS, just rotate mesh
+            // Rotate horse based on horizontal input
             horse.mesh.rotation.y -= state.input.x * rotateSpeed * dt;
             
             // Move forward based on Y input
             const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), horse.mesh.rotation.y);
             
             // Just use input magnitude for forward speed
-            const mag = Math.sqrt(state.input.x**2 + state.input.y**2);
             horse.mesh.position.add(forward.multiplyScalar(state.input.y * moveSpeed * dt));
             
         } else {
             horse.speed = 0;
         }
+
+        // Camera orbit input
+        const cameraTurnSpeed = 1.8;
+        const cameraPitchSpeed = 1.2;
+        state.cameraAngle += state.cameraInput.x * cameraTurnSpeed * dt;
+        state.cameraPitch += state.cameraInput.y * cameraPitchSpeed * dt;
+        // Clamp vertical rotation
+        state.cameraPitch = Math.max(-0.4, Math.min(0.8, state.cameraPitch));
         
         // Physics (Gravity & Terrain)
         const px = horse.mesh.position.x;
@@ -273,8 +305,6 @@ function animate() {
             // Flight mechanics: Maintain altitude or drift down slowly
             if (horse.velocity.y < -2) horse.velocity.y = -2; // Glide
             
-            // Controls adjust altitude in flight? 
-            // For simplicity in this prompt, jump button boosts up, gravity pulls down
             if (horse.mesh.position.y < terrainHeight + 1) {
                 horse.mesh.position.y = terrainHeight + 1;
                 horse.velocity.y = 0;
@@ -296,9 +326,13 @@ function animate() {
         horse.update(dt);
         updateMinimap(px, pz);
         
-        // Camera Follow
-        const camOffset = new THREE.Vector3(0, 5, -8).applyAxisAngle(new THREE.Vector3(0, 1, 0), horse.mesh.rotation.y);
-        const targetPos = horse.mesh.position.clone().add(camOffset);
+        // Camera Follow (orbit around horse)
+        const radius = 8;
+        const heightBase = 5;
+        const camX = horse.mesh.position.x + Math.sin(state.cameraAngle) * radius;
+        const camZ = horse.mesh.position.z + Math.cos(state.cameraAngle) * radius;
+        const camY = horse.mesh.position.y + heightBase + state.cameraPitch * 2.5;
+        const targetPos = new THREE.Vector3(camX, camY, camZ);
         
         // Smooth lerp
         camera.position.lerp(targetPos, dt * 3);
