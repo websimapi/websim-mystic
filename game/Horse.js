@@ -78,8 +78,8 @@ export class Horse {
         // Neck
         const neckGeo = new THREE.BoxGeometry(0.45, 1.1, 0.6);
         this.neck = new THREE.Mesh(neckGeo, this.matBody);
-        this.neck.position.set(0, 0.7, 0.8);
-        this.neck.rotation.x = -Math.PI / 3.5;
+        this.neck.position.set(0, 0.6, 0.75);
+        this.neck.rotation.x = -Math.PI / 3;
         this.torso.add(this.neck);
 
         // --- IMPROVED HEAD ---
@@ -133,11 +133,21 @@ export class Horse {
         this.hornLight.position.set(0, 0.4, 0.4);
         this.headGroup.add(this.hornLight);
 
-        // Mane
-        const maneGeo = new THREE.BoxGeometry(0.2, 1, 0.4);
-        this.mane = new THREE.Mesh(maneGeo, this.matMane);
-        this.mane.position.set(0, 0, -0.4);
-        this.neck.add(this.mane);
+        // Mane (Detailed Segments)
+        this.maneGroup = new THREE.Group();
+        this.neck.add(this.maneGroup);
+
+        for (let i = 0; i < 5; i++) {
+            const s = 0.2 + Math.random() * 0.1; 
+            const maneSegGeo = new THREE.BoxGeometry(0.15, 0.25, 0.35);
+            const segment = new THREE.Mesh(maneSegGeo, this.matMane);
+            // Position along the back of the neck
+            segment.position.set(0, -0.4 + (i * 0.22), -0.32);
+            segment.rotation.x = Math.PI / 6;
+            // Add some irregularity
+            segment.rotation.y = (Math.random() - 0.5) * 0.1;
+            this.maneGroup.add(segment);
+        }
         
         // Forelock
         const forelockGeo = new THREE.BoxGeometry(0.15, 0.4, 0.4);
@@ -200,8 +210,8 @@ export class Horse {
 
         const createWing = (side) => {
              const wingGroup = new THREE.Group();
-             // Attach slightly higher and forward on shoulder
-             wingGroup.position.set(side * 0.55, 0.4, 0.5); 
+             // Attach slightly higher and pushed back
+             wingGroup.position.set(side * 0.55, 0.4, 0.0); 
              
              // Wing Arm (Bone structure)
              const armGeo = new THREE.BoxGeometry(1.0, 0.08, 0.15);
