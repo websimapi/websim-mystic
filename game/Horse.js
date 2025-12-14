@@ -79,13 +79,13 @@ export class Horse {
         const neckGeo = new THREE.BoxGeometry(0.45, 1.1, 0.6);
         this.neck = new THREE.Mesh(neckGeo, this.matBody);
         this.neck.position.set(0, 0.6, 0.75);
-        this.neck.rotation.x = -Math.PI / 3;
+        this.neck.rotation.x = Math.PI / 4; // Tilted forward naturally
         this.torso.add(this.neck);
 
         // --- IMPROVED HEAD ---
         this.headGroup = new THREE.Group();
         this.headGroup.position.set(0, 0.5, 0.2);
-        this.headGroup.rotation.x = Math.PI / 3.5; 
+        this.headGroup.rotation.x = -Math.PI / 4; // Correct head angle to be horizontal
         this.neck.add(this.headGroup);
 
         // Cranium
@@ -211,7 +211,7 @@ export class Horse {
         const createWing = (side) => {
              const wingGroup = new THREE.Group();
              // Attach slightly higher and pushed back
-             wingGroup.position.set(side * 0.55, 0.4, 0.0); 
+             wingGroup.position.set(side * 0.55, 0.4, -0.2); 
              
              // Wing Arm (Bone structure)
              const armGeo = new THREE.BoxGeometry(1.0, 0.08, 0.15);
@@ -231,7 +231,7 @@ export class Horse {
              // We want it flat-ish but angled back.
              feathers.rotation.x = -Math.PI / 2; // Lie flat
              feathers.rotation.y = side === 1 ? Math.PI : 0; // Flip texture for right side
-             feathers.position.set(side * 0.4, 0, 0.5); // Extend back/out from arm
+             feathers.position.set(side * 0.4, 0, -0.3); // Extend back/out from arm
 
              this.wingsGroup.add(wingGroup);
              return { group: wingGroup, arm: arm, feathers: feathers };
