@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mythic Horse Creator</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://esm.sh/three@0.160.0",
+                "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/",
+                "nipplejs": "https://esm.sh/nipplejs@0.10.1"
+            }
+        }
+    </script>
+</head>
+<body>
+    <!-- Game Layer -->
+    <div id="game-container"></div>
+    
+    <!-- UI Layer -->
+    <div id="ui-layer">
+        
+        <!-- Customization Panel -->
+        <div id="customization-panel" class="panel active">
+            <div class="header">
+                <h1>Mythic Maker</h1>
+            </div>
+            
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="body">Body</button>
+                <button class="tab-btn" data-tab="features">Features</button>
+                <button class="tab-btn" data-tab="colors">Colors</button>
+            </div>
+
+            <div class="tab-content active" id="tab-body">
+                <div class="control-group">
+                    <label>Base Color</label>
+                    <input type="color" id="color-body" value="#ffffff">
+                </div>
+                <div class="control-group">
+                    <label>Mane Color</label>
+                    <input type="color" id="color-mane" value="#ff69b4">
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-features">
+                <div class="control-group">
+                    <label>Horn <input type="checkbox" id="has-horn" checked></label>
+                </div>
+                <div class="control-group">
+                    <label>Wings <input type="checkbox" id="has-wings" checked></label>
+                </div>
+                <div class="control-group">
+                    <label>Cutie Mark</label>
+                    <select id="cutie-mark-select">
+                        <option value="none">None</option>
+                        <option value="star">Star</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-colors">
+                 <div class="control-group">
+                    <label>Horn Color</label>
+                    <input type="color" id="color-horn" value="#ffd700">
+                </div>
+                <div class="control-group">
+                    <label>Wing Color</label>
+                    <input type="color" id="color-wings" value="#ffffff">
+                </div>
+            </div>
+
+            <div class="footer-actions">
+                <button id="btn-save">Save Design</button>
+                <button id="btn-play" class="primary">Explore World</button>
+            </div>
+        </div>
+
+        <!-- HUD (Gameplay) -->
+        <div id="hud-panel" class="panel">
+            <div id="minimap-container">
+                <canvas id="minimap"></canvas>
+            </div>
+            
+            <div id="joystick-zone"></div>
+            
+            <div id="action-buttons">
+                <button id="btn-jump" class="action-btn">Jump / Fly</button>
+                <button id="btn-edit" class="action-btn small">Edit</button>
+            </div>
+        </div>
+
+        <!-- Loading Screen -->
+        <div id="loading-screen">
+            <div class="loader"></div>
+            <p>Generating World...</p>
+        </div>
+    </div>
+
+    <script type="module" src="main.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
