@@ -78,14 +78,14 @@ export class Horse {
         // Neck
         const neckGeo = new THREE.BoxGeometry(0.45, 1.1, 0.6);
         this.neck = new THREE.Mesh(neckGeo, this.matBody);
-        this.neck.position.set(0, 0.6, 0.75);
-        this.neck.rotation.x = Math.PI / 4; // Tilted forward naturally
+        this.neck.position.set(0, 0.7, 0.65); // Moved up and back
+        this.neck.rotation.x = Math.PI / 6; // More upright (30 deg)
         this.torso.add(this.neck);
 
         // --- IMPROVED HEAD ---
         this.headGroup = new THREE.Group();
-        this.headGroup.position.set(0, 0.5, 0.2);
-        this.headGroup.rotation.x = -Math.PI / 4; // Correct head angle to be horizontal
+        this.headGroup.position.set(0, 0.55, 0.1); // Top of neck
+        this.headGroup.rotation.x = -0.3; // Slight downward tilt from horizontal-ish
         this.neck.add(this.headGroup);
 
         // Cranium
@@ -142,19 +142,14 @@ export class Horse {
             const maneSegGeo = new THREE.BoxGeometry(0.15, 0.25, 0.35);
             const segment = new THREE.Mesh(maneSegGeo, this.matMane);
             // Position along the back of the neck
-            segment.position.set(0, -0.4 + (i * 0.22), -0.32);
-            segment.rotation.x = Math.PI / 6;
+            segment.position.set(0, -0.4 + (i * 0.22), -0.35);
+            segment.rotation.x = -Math.PI / 8; // Hang down more naturally
             // Add some irregularity
             segment.rotation.y = (Math.random() - 0.5) * 0.1;
             this.maneGroup.add(segment);
         }
         
-        // Forelock
-        const forelockGeo = new THREE.BoxGeometry(0.15, 0.4, 0.4);
-        this.forelock = new THREE.Mesh(forelockGeo, this.matMane);
-        this.forelock.position.set(0, 0.45, 0.1); 
-        this.forelock.rotation.x = Math.PI/4;
-        this.headGroup.add(this.forelock);
+        // Forelock removed
 
         // --- Legs ---
         this.legs = [];
@@ -211,7 +206,7 @@ export class Horse {
         const createWing = (side) => {
              const wingGroup = new THREE.Group();
              // Attach slightly higher and pushed back
-             wingGroup.position.set(side * 0.55, 0.4, -0.2); 
+             wingGroup.position.set(side * 0.55, 0.5, -0.5); 
              
              // Wing Arm (Bone structure)
              const armGeo = new THREE.BoxGeometry(1.0, 0.08, 0.15);
