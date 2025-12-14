@@ -51,44 +51,51 @@ const terrain = new Terrain(scene);
 const horse = new Horse(scene, listener);
 
 // --- Input Handling ---
-const joystickManager = nipplejs.create({
-    zone: document.getElementById('joystick-zone'),
-    mode: 'static',
-    position: { left: '50%', top: '50%' },
-    color: 'white'
-});
+let joystickManager;
+let cameraJoystickManager;
 
-joystickManager.on('move', (evt, data) => {
-    if (data.vector) {
-        state.input.x = data.vector.x;
-        state.input.y = data.vector.y;
-    }
-});
+function initJoysticks() {
+    if (joystickManager) return;
 
-joystickManager.on('end', () => {
-    state.input.x = 0;
-    state.input.y = 0;
-});
+    joystickManager = nipplejs.create({
+        zone: document.getElementById('joystick-zone'),
+        mode: 'static',
+        position: { left: '50%', top: '50%' },
+        color: 'white'
+    });
 
-// Camera joystick
-const cameraJoystickManager = nipplejs.create({
-    zone: document.getElementById('camera-joystick-zone'),
-    mode: 'static',
-    position: { left: '50%', top: '50%' },
-    color: 'white'
-});
+    joystickManager.on('move', (evt, data) => {
+        if (data.vector) {
+            state.input.x = data.vector.x;
+            state.input.y = data.vector.y;
+        }
+    });
 
-cameraJoystickManager.on('move', (evt, data) => {
-    if (data.vector) {
-        state.cameraInput.x = data.vector.x;
-        state.cameraInput.y = data.vector.y;
-    }
-});
+    joystickManager.on('end', () => {
+        state.input.x = 0;
+        state.input.y = 0;
+    });
 
-cameraJoystickManager.on('end', () => {
-    state.cameraInput.x = 0;
-    state.cameraInput.y = 0;
-});
+    // Camera joystick
+    cameraJoystickManager = nipplejs.create({
+        zone: document.getElementById('camera-joystick-zone'),
+        mode: 'static',
+        position: { left: '50%', top: '50%' },
+        color: 'white'
+    });
+
+    cameraJoystickManager.on('move', (evt, data) => {
+        if (data.vector) {
+            state.cameraInput.x = data.vector.x;
+            state.cameraInput.y = data.vector.y;
+        }
+    });
+
+    cameraJoystickManager.on('end', () => {
+        state.cameraInput.x = 0;
+        state.cameraInput.y = 0;
+    });
+}
 
 // Keyboard Fallback
 const keys = {};
@@ -194,18 +201,24 @@ function setMode(newMode) {
     
     if (newMode === 'gameplay') {
         customPanel.classList.remove('active');
+        hudPanel.classList.add('active');
         hudPanel.style.pointerEvents = 'auto'; // enable HUD
+        
         document.getElementById('action-buttons').style.display = 'flex';
         document.getElementById('minimap-container').style.display = 'block';
         document.getElementById('joystick-zone').style.display = 'block';
         document.getElementById('camera-joystick-zone').style.display = 'block';
+
+        initJoysticks();
 
         // Initialize camera orbit behind horse
         state.cameraAngle = horse.mesh.rotation.y + Math.PI;
         state.cameraPitch = 0;
     } else {
         customPanel.classList.add('active');
+        hudPanel.classList.remove('active');
         hudPanel.style.pointerEvents = 'none';
+        
         document.getElementById('action-buttons').style.display = 'none';
         document.getElementById('minimap-container').style.display = 'none';
         document.getElementById('joystick-zone').style.display = 'none';
