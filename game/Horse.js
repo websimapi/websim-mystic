@@ -13,8 +13,7 @@ export class Horse {
             colors: {
                 body: '#ffffff',
                 mane: '#ff69b4',
-                horn: '#ffd700',
-                wings: '#ffffff'
+                horn: '#ffd700'
             },
             features: {
                 horn: true,

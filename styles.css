@@ -156,6 +156,7 @@ button.primary {
     width: 150px;
     height: 150px;
     pointer-events: auto;
+    touch-action: none;
 }
 
 #camera-joystick-zone {
@@ -165,6 +166,7 @@ button.primary {
     width: 120px;
     height: 120px;
     pointer-events: auto;
+    touch-action: none;
 }
 
 #action-buttons {

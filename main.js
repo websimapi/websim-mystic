@@ -151,7 +151,6 @@ const bindInput = (id, path) => {
 bindInput('color-body', 'colors.body');
 bindInput('color-mane', 'colors.mane');
 bindInput('color-horn', 'colors.horn');
-bindInput('color-wings', 'colors.wings');
 bindInput('has-horn', 'features.horn');
 bindInput('has-wings', 'features.wings');
 bindInput('cutie-mark-select', 'features.cutieMark');
@@ -170,7 +169,6 @@ if (saved) {
         document.getElementById('color-body').value = horse.config.colors.body;
         document.getElementById('color-mane').value = horse.config.colors.mane;
         document.getElementById('color-horn').value = horse.config.colors.horn;
-        document.getElementById('color-wings').value = horse.config.colors.wings;
         document.getElementById('has-horn').checked = horse.config.features.horn;
         document.getElementById('has-wings').checked = horse.config.features.wings;
         document.getElementById('cutie-mark-select').value = horse.config.features.cutieMark;
