@@ -199,15 +199,18 @@ export class Horse {
              currentParent = seg;
         }
 
-        // --- IMPROVED WINGS ---
+        // --- IMPROVED WINGS (Custom Geometry & Better Attachment) ---
         this.wingsGroup = new THREE.Group();
         this.torso.add(this.wingsGroup);
 
         const createWing = (side) => {
              // Container for the whole wing assembly
              const wingGroup = new THREE.Group();
-             // Position: Higher on shoulder (0.9), Forward (0.5) to align with start of body
-             wingGroup.position.set(side * 0.45, 0.9, 0.5); 
+             
+             // Position: Lowered from top (0.9 -> 0.3) to be on the shoulder side.
+             // X: Push out to surface (0.5) + slight offset.
+             // Z: Forward (0.5) near neck base.
+             wingGroup.position.set(side * 0.52, 0.35, 0.5); 
              
              // Inner container to handle symmetry scale
              const wingWrapper = new THREE.Group();
@@ -216,47 +219,88 @@ export class Horse {
              }
              wingGroup.add(wingWrapper);
 
-             // 1. Main Arm (Humerus/Radius) - Sweeps back
-             const armGeo = new THREE.CylinderGeometry(0.06, 0.04, 1.2);
+             // 0. Shoulder Joint (Muscle connection)
+             const jointGeo = new THREE.SphereGeometry(0.14, 12, 12);
+             // Squash it a bit
+             jointGeo.scale(1, 0.8, 1);
+             const joint = new THREE.Mesh(jointGeo, this.matBody);
+             wingWrapper.add(joint);
+
+             // 1. Main Arm (Humerus) - Bone structure
+             const armLength = 0.7;
+             const armGeo = new THREE.CapsuleGeometry(0.05, armLength, 4, 8);
              armGeo.rotateZ(-Math.PI / 2); // Lay along X
-             armGeo.translate(0.6, 0, 0); // Pivot at origin
+             armGeo.translate(armLength/2, 0, 0); // Pivot at origin
+             
              const arm = new THREE.Mesh(armGeo, this.matBody);
-             // Initial sweep back angle
-             arm.rotation.y = -0.35; 
+             // Initial sweep: Back and slightly up
+             arm.rotation.y = -0.25; 
+             arm.rotation.z = 0.1;
              wingWrapper.add(arm);
 
-             // 2. Coverts (Inner Feathers) - Thicker base
-             const covertsGeo = new THREE.BoxGeometry(0.7, 0.08, 0.8);
-             covertsGeo.translate(0.4, -0.04, -0.3);
-             const coverts = new THREE.Mesh(covertsGeo, this.matWing);
-             arm.add(coverts);
+             // 2. Forearm (Radius/Manus) - The outer wing bone
+             const forearmLength = 1.3;
+             const forearmGroup = new THREE.Group();
+             forearmGroup.position.set(armLength, 0, 0);
+             // Elbow bend
+             forearmGroup.rotation.y = -0.5; 
+             arm.add(forearmGroup);
 
-             // 3. Secondaries (Mid Feathers) - Thinner, extending back
-             const secondariesGeo = new THREE.BoxGeometry(0.8, 0.04, 1.1);
-             secondariesGeo.translate(0.5, -0.06, -0.5);
-             const secondaries = new THREE.Mesh(secondariesGeo, this.matWing);
-             arm.add(secondaries);
+             const forearmGeo = new THREE.CapsuleGeometry(0.04, forearmLength, 4, 8);
+             forearmGeo.rotateZ(-Math.PI / 2);
+             forearmGeo.translate(forearmLength/2, 0, 0);
+             const forearm = new THREE.Mesh(forearmGeo, this.matBody);
+             forearmGroup.add(forearm);
 
-             // 4. Wing Tip Group (Manus/Primaries)
-             const tipGroup = new THREE.Group();
-             tipGroup.position.set(1.15, 0, 0); // End of arm
-             tipGroup.rotation.y = -0.4; // Sweep back more
-             arm.add(tipGroup);
+             // 3. Detailed Feathers (Procedural Fan)
+             // We use flattened cubes arranged in a nice fan shape for a clean, stylized look
+             
+             const createFeathers = (parent, count, lengthScale, widthScale, startOffset, angleOffset, colorMat) => {
+                 for(let i=0; i<count; i++) {
+                     const t = i / (count - 1);
+                     
+                     // Quadratic length curve for realistic wing shape
+                     const curve = Math.sin(t * Math.PI);
+                     const fLen = lengthScale * (0.8 + curve * 0.4 + t * 0.2);
+                     
+                     const fGeo = new THREE.BoxGeometry(fLen, 0.04, widthScale);
+                     fGeo.translate(fLen/2, 0, 0); // Pivot at root
+                     
+                     const feather = new THREE.Mesh(fGeo, colorMat);
+                     
+                     // Position along the bone
+                     const xPos = startOffset + t * (forearmLength * 0.85);
+                     feather.position.set(xPos, 0, 0);
+                     
+                     // Fan rotation
+                     // Inner feathers point back (negative Y rot), outer point out/back
+                     const baseRot = -Math.PI / 1.8;
+                     const fanRot = baseRot + (t * 0.5) + angleOffset;
+                     feather.rotation.y = fanRot;
+                     
+                     // Slight tilt for layering (Venetian blind effect)
+                     feather.rotation.x = 0.15;
+                     
+                     parent.add(feather);
+                 }
+             };
 
-             // Tip Bone
-             const tipBoneGeo = new THREE.BoxGeometry(0.9, 0.03, 0.05);
-             tipBoneGeo.translate(0.45, 0, 0);
-             const tipBone = new THREE.Mesh(tipBoneGeo, this.matBody);
-             tipGroup.add(tipBone);
+             // Primary Feathers (Long, outer)
+             createFeathers(forearmGroup, 9, 1.4, 0.25, 0.1, 0, this.matWing);
 
-             // Primaries (Long feathers)
-             const primariesGeo = new THREE.BoxGeometry(1.0, 0.02, 1.2);
-             primariesGeo.translate(0.5, -0.02, -0.4); 
-             const primaries = new THREE.Mesh(primariesGeo, this.matWing);
-             tipGroup.add(primaries);
+             // Secondary Feathers (Attached to arm/elbow area)
+             // We attach these to the forearm group but position them closer to the joint
+             // or actually attach to the arm? Real birds attach secondaries to the ulna (forearm).
+             // Our 'forearm' covers that.
+             
+             // Coverts (Top layer, shorter)
+             createFeathers(forearmGroup, 7, 0.6, 0.2, 0.15, 0.1, this.matWing);
 
              this.wingsGroup.add(wingGroup);
-             return { group: wingGroup, tip: tipGroup };
+             // Return structure for animation:
+             // 'group' rotates at shoulder (up/down flapping)
+             // 'tip' rotates at elbow (drag/bending)
+             return { group: wingWrapper, tip: forearmGroup };
         };
 
         this.wingStructureL = createWing(-1);
