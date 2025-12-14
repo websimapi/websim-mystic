@@ -78,7 +78,7 @@ export class Horse {
         // Neck
         const neckGeo = new THREE.BoxGeometry(0.45, 1.1, 0.6);
         this.neck = new THREE.Mesh(neckGeo, this.matBody);
-        this.neck.position.set(0, 0.7, 0.65); // Moved up and back
+        this.neck.position.set(0, 0.7, 0.85); // Moved forward
         this.neck.rotation.x = Math.PI / 6; // More upright (30 deg)
         this.torso.add(this.neck);
 
