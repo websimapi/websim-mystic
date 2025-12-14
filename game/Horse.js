@@ -60,7 +60,7 @@ export class Horse {
 
     buildModel() {
         // Materials
-        this.matBody = new THREE.MeshStandardMaterial({ color: this.config.colors.body });
+        this.matBody = new THREE.MeshStandardMaterial({ color: this.config.colors.body, side: THREE.DoubleSide });
         this.matMane = new THREE.MeshStandardMaterial({ color: this.config.colors.mane });
         this.matHorn = new THREE.MeshStandardMaterial({ color: this.config.colors.horn, metalness: 0.8, roughness: 0.2 });
         this.matWing = new THREE.MeshStandardMaterial({ color: this.config.colors.wings, map: this.wingTexture, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
@@ -204,32 +204,59 @@ export class Horse {
         this.torso.add(this.wingsGroup);
 
         const createWing = (side) => {
+             // Container for the whole wing assembly
              const wingGroup = new THREE.Group();
-             // Attach slightly higher and moved a bit forward to align with body length
-             wingGroup.position.set(side * 0.55, 0.5, -0.2); 
+             // Position: Higher on shoulder (0.9), Forward (0.5) to align with start of body
+             wingGroup.position.set(side * 0.45, 0.9, 0.5); 
              
-             // Wing Arm (Bone structure)
-             const armGeo = new THREE.BoxGeometry(1.0, 0.08, 0.15);
-             const arm = new THREE.Mesh(armGeo, this.matBody);
-             // Pivot is at shoulder, arm extends out
-             arm.position.set(side * 0.5, 0, 0); 
-             wingGroup.add(arm);
+             // Inner container to handle symmetry scale
+             const wingWrapper = new THREE.Group();
+             if (side === -1) {
+                 wingWrapper.scale.set(-1, 1, 1); 
+             }
+             wingGroup.add(wingWrapper);
 
-             // Feathers 
-             const wingGeo = new THREE.PlaneGeometry(2.2, 2.2);
-             const feathers = new THREE.Mesh(wingGeo, this.matWing);
-             // Attach feathers to arm
-             arm.add(feathers);
-             
-             // Orient feathers: 
-             // Default Plane is XY. 
-             // We want it flat-ish but angled back.
-             feathers.rotation.x = -Math.PI / 2; // Lie flat
-             feathers.rotation.y = side === 1 ? Math.PI : 0; // Flip texture for right side
-             feathers.position.set(side * 0.4, 0, -0.3); // Extend back/out from arm
+             // 1. Main Arm (Humerus/Radius) - Sweeps back
+             const armGeo = new THREE.CylinderGeometry(0.06, 0.04, 1.2);
+             armGeo.rotateZ(-Math.PI / 2); // Lay along X
+             armGeo.translate(0.6, 0, 0); // Pivot at origin
+             const arm = new THREE.Mesh(armGeo, this.matBody);
+             // Initial sweep back angle
+             arm.rotation.y = -0.35; 
+             wingWrapper.add(arm);
+
+             // 2. Coverts (Inner Feathers) - Thicker base
+             const covertsGeo = new THREE.BoxGeometry(0.7, 0.08, 0.8);
+             covertsGeo.translate(0.4, -0.04, -0.3);
+             const coverts = new THREE.Mesh(covertsGeo, this.matWing);
+             arm.add(coverts);
+
+             // 3. Secondaries (Mid Feathers) - Thinner, extending back
+             const secondariesGeo = new THREE.BoxGeometry(0.8, 0.04, 1.1);
+             secondariesGeo.translate(0.5, -0.06, -0.5);
+             const secondaries = new THREE.Mesh(secondariesGeo, this.matWing);
+             arm.add(secondaries);
+
+             // 4. Wing Tip Group (Manus/Primaries)
+             const tipGroup = new THREE.Group();
+             tipGroup.position.set(1.15, 0, 0); // End of arm
+             tipGroup.rotation.y = -0.4; // Sweep back more
+             arm.add(tipGroup);
+
+             // Tip Bone
+             const tipBoneGeo = new THREE.BoxGeometry(0.9, 0.03, 0.05);
+             tipBoneGeo.translate(0.45, 0, 0);
+             const tipBone = new THREE.Mesh(tipBoneGeo, this.matBody);
+             tipGroup.add(tipBone);
+
+             // Primaries (Long feathers)
+             const primariesGeo = new THREE.BoxGeometry(1.0, 0.02, 1.2);
+             primariesGeo.translate(0.5, -0.02, -0.4); 
+             const primaries = new THREE.Mesh(primariesGeo, this.matWing);
+             tipGroup.add(primaries);
 
              this.wingsGroup.add(wingGroup);
-             return { group: wingGroup, arm: arm, feathers: feathers };
+             return { group: wingGroup, tip: tipGroup };
         };
 
         this.wingStructureL = createWing(-1);
@@ -238,6 +265,8 @@ export class Horse {
         // Aliases for update logic
         this.wingL = this.wingStructureL.group;
         this.wingR = this.wingStructureR.group;
+        this.wingTipL = this.wingStructureL.tip;
+        this.wingTipR = this.wingStructureR.tip;
 
         // Cutie Mark
         const cmGeo = new THREE.PlaneGeometry(0.35, 0.35);
@@ -297,18 +326,23 @@ export class Horse {
 
             // Wing flap
             if (this.config.features.wings) {
-                const flapSpeed = this.isFlying ? 2.0 : 0.2; 
+                const flapSpeed = this.isFlying ? 3.0 : 0.5; 
                 const flapAmp = this.isFlying ? 0.8 : 0.1;
-                const wingRot = Math.sin(this.animationTime * flapSpeed);
-                const flap = Math.abs(wingRot) * flapAmp;
                 
-                this.wingL.rotation.z = -flap; // Flap up
-                this.wingR.rotation.z = flap; 
+                const wingCycle = this.animationTime * flapSpeed;
+                const flapVal = Math.sin(wingCycle) * flapAmp;
                 
-                // Secondary motion for feathers
-                if(this.wingStructureL.feathers) {
-                    this.wingStructureL.feathers.rotation.x = -Math.PI/2 + (wingRot * 0.2);
-                    this.wingStructureR.feathers.rotation.x = -Math.PI/2 + (wingRot * 0.2);
+                // When idle, fold them nicely
+                const baseAngle = this.isFlying ? 0 : 0.8; // Fold down when idle
+                
+                this.wingL.rotation.z = flapVal - baseAngle;
+                this.wingR.rotation.z = -flapVal + baseAngle; 
+                
+                // Tip drag (secondary motion)
+                if (this.wingTipL) {
+                    const tipBend = -Math.cos(wingCycle) * 0.3 * flapAmp;
+                    this.wingTipL.rotation.z = tipBend;
+                    this.wingTipR.rotation.z = tipBend; // Inherits mirroring from container
                 }
             }
 
@@ -329,8 +363,13 @@ export class Horse {
 
             if (this.config.features.wings) {
                 const breath = Math.sin(idleTime) * 0.05;
-                this.wingL.rotation.z = -0.2 + breath;
-                this.wingR.rotation.z = 0.2 - breath;
+                // Folded wings when idle
+                this.wingL.rotation.z = -0.8 + breath;
+                this.wingR.rotation.z = 0.8 - breath;
+                if (this.wingTipL) {
+                     this.wingTipL.rotation.z = -0.2;
+                     this.wingTipR.rotation.z = -0.2;
+                }
             }
         }
 
