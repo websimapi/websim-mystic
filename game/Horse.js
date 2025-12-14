@@ -209,7 +209,7 @@ export class Horse {
              
              // Position: Adjusted to center on shoulder, slightly buried for better attachment look
              // Z: 0.42 is just behind the neck base
-             wingGroup.position.set(side * 0.45, 0.45, 0.42); 
+             wingGroup.position.set(side * 0.45, 0.45, 0.48); 
              
              // Inner container to handle symmetry scale
              const wingWrapper = new THREE.Group();
@@ -234,7 +234,7 @@ export class Horse {
              const arm = new THREE.Mesh(armGeo, this.matBody);
              // Initial sweep: Back and slightly up
              // Positive Y rotates +X towards -Z (Back)
-             arm.rotation.y = 0.35; 
+             arm.rotation.y = 0.1; 
              arm.rotation.z = 0.1;
              wingWrapper.add(arm);
 
@@ -243,7 +243,7 @@ export class Horse {
              const forearmGroup = new THREE.Group();
              forearmGroup.position.set(armLength, 0, 0);
              // Elbow bend - continue sweep back
-             forearmGroup.rotation.y = 0.35; 
+             forearmGroup.rotation.y = 0.15; 
              arm.add(forearmGroup);
 
              const forearmGeo = new THREE.CapsuleGeometry(0.04, forearmLength, 4, 8);
