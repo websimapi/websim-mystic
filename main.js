@@ -114,19 +114,29 @@ function updateKeyboardInput() {
 }
 
 // Action Buttons
+let lastJumpTime = 0;
 document.getElementById('btn-jump').addEventListener('click', () => {
     if (state.mode === 'gameplay') {
-        if (horse.config.features.wings) {
-            horse.isFlying = !horse.isFlying;
-            if(horse.isFlying) {
-                horse.velocity.y = 10; // Launch
-                horse.playMagicSound();
+        const now = Date.now();
+        if (now - lastJumpTime < 300) {
+            // Double Tap: Toggle Flight
+            if (horse.config.features.wings) {
+                horse.isFlying = !horse.isFlying;
+                if(horse.isFlying) {
+                    horse.velocity.y = 10; 
+                    horse.playMagicSound();
+                }
             }
-        } else if (!horse.isFlying && !horse.isJumping) {
-            // Simple jump
-            horse.velocity.y = 8;
-            horse.isJumping = true;
+        } else {
+            // Single Tap: Jump / Flap
+            if (horse.isFlying) {
+                horse.velocity.y += 5;
+            } else if (!horse.isJumping) {
+                horse.velocity.y = 12; // Higher Jump
+                horse.isJumping = true;
+            }
         }
+        lastJumpTime = now;
     }
 });
 
@@ -278,59 +288,81 @@ function animate() {
     } else {
         // Gameplay physics
         const moveSpeed = horse.isFlying ? 15 : 6;
-        const rotateSpeed = 3;
         
-        // Input processing
-        if (state.input.x !== 0 || state.input.y !== 0) {
-            horse.speed = moveSpeed;
-            // Rotate horse based on horizontal input
-            horse.mesh.rotation.y -= state.input.x * rotateSpeed * dt;
-            
-            // Move forward based on Y input
-            const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), horse.mesh.rotation.y);
-            
-            // Just use input magnitude for forward speed
-            horse.mesh.position.add(forward.multiplyScalar(state.input.y * moveSpeed * dt));
-            
+        // --- MOVEMENT LOGIC ---
+        if (horse.isFlying) {
+            // Flight Controls: Fly where you look
+            // Camera (Right Stick) controls direction
+            state.cameraAngle += state.cameraInput.x * 2.0 * dt;
+            state.cameraPitch += state.cameraInput.y * 1.5 * dt;
+            state.cameraPitch = Math.max(-1.2, Math.min(1.2, state.cameraPitch));
+
+            // Horse rotates to align with Camera
+            const targetRot = state.cameraAngle + Math.PI;
+            let rotDiff = targetRot - horse.mesh.rotation.y;
+            while (rotDiff > Math.PI) rotDiff -= Math.PI * 2;
+            while (rotDiff < -Math.PI) rotDiff += Math.PI * 2;
+            horse.mesh.rotation.y += rotDiff * 5 * dt;
+
+            // Movement (Left Stick)
+            if (Math.abs(state.input.y) > 0.1) {
+                horse.speed = moveSpeed * Math.abs(state.input.y);
+                const dir = state.input.y > 0 ? 1 : -1;
+                
+                // Horizontal
+                const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), horse.mesh.rotation.y);
+                horse.mesh.position.add(forward.multiplyScalar(horse.speed * dt * dir));
+                
+                // Vertical (Pitch)
+                // -Pitch is Up (Camera looking up means pitch is negative)
+                horse.mesh.position.y += -state.cameraPitch * horse.speed * dt * dir;
+            } else {
+                horse.speed = 0;
+            }
         } else {
-            horse.speed = 0;
+            // Ground Controls
+            const rotateSpeed = 3;
+            state.cameraAngle += state.cameraInput.x * 1.8 * dt;
+            state.cameraPitch += state.cameraInput.y * 1.2 * dt;
+            state.cameraPitch = Math.max(-0.4, Math.min(0.8, state.cameraPitch)); // Limit look up on ground
+            
+            if (state.input.x !== 0 || state.input.y !== 0) {
+                horse.speed = moveSpeed;
+                horse.mesh.rotation.y -= state.input.x * rotateSpeed * dt;
+                
+                const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), horse.mesh.rotation.y);
+                horse.mesh.position.add(forward.multiplyScalar(state.input.y * moveSpeed * dt));
+            } else {
+                horse.speed = 0;
+            }
         }
 
-        // Camera orbit input
-        const cameraTurnSpeed = 1.8;
-        const cameraPitchSpeed = 1.2;
-        state.cameraAngle += state.cameraInput.x * cameraTurnSpeed * dt;
-        state.cameraPitch += state.cameraInput.y * cameraPitchSpeed * dt;
-        // Clamp vertical rotation
-        state.cameraPitch = Math.max(-0.4, Math.min(0.8, state.cameraPitch));
-        
         // Physics (Gravity & Terrain)
         const px = horse.mesh.position.x;
         const pz = horse.mesh.position.z;
         const terrainHeight = terrain.getHeight(px, pz);
         
         // Gravity
-        horse.velocity.y -= 20 * dt;
-        
         if (horse.isFlying) {
-            // Flight mechanics: Maintain altitude or drift down slowly
-            if (horse.velocity.y < -2) horse.velocity.y = -2; // Glide
-            
-            if (horse.mesh.position.y < terrainHeight + 1) {
-                horse.mesh.position.y = terrainHeight + 1;
-                horse.velocity.y = 0;
-                horse.isFlying = false; // Land
-            }
+            horse.velocity.y *= 0.95; // Drag
         } else {
-            // Walking physics
-            if (horse.mesh.position.y + horse.velocity.y * dt <= terrainHeight) {
-                horse.mesh.position.y = terrainHeight;
-                horse.velocity.y = 0;
-                horse.isJumping = false;
-            }
+            horse.velocity.y -= 30 * dt; // Stronger gravity
         }
         
         horse.mesh.position.y += horse.velocity.y * dt;
+        
+        // Collision
+        if (horse.mesh.position.y <= terrainHeight) {
+            horse.mesh.position.y = terrainHeight;
+            horse.velocity.y = 0;
+            horse.isJumping = false;
+            horse.isFlying = false; 
+        }
+        
+        // Prevent underground flight
+        if (horse.isFlying && horse.mesh.position.y < terrainHeight + 1) {
+             horse.mesh.position.y = terrainHeight + 1;
+        }
         
         // Update systems
         terrain.update(px, pz);
