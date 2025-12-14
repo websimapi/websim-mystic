@@ -47,8 +47,75 @@ const listener = new THREE.AudioListener();
 camera.add(listener);
 
 // --- Game Objects ---
-const terrain = new Terrain(scene);
+let terrain; // Initialized after connection
 const horse = new Horse(scene, listener);
+const remoteHorses = {}; // clientId -> Horse instance
+
+// --- Multiplayer ---
+const room = new WebsimSocket();
+let isConnected = false;
+
+async function initMultiplayer() {
+    await room.initialize();
+    
+    // Shared World Seed
+    let seed = room.roomState.seed;
+    if (!seed) {
+        seed = Math.floor(Math.random() * 999999);
+        room.updateRoomState({ seed });
+    }
+    
+    // Initialize Terrain with shared seed
+    terrain = new Terrain(scene, seed);
+    
+    // Handle Remote Players
+    room.subscribePresence((presence) => {
+        // Sync Remote Horses
+        const connectedIds = Object.keys(presence);
+        
+        // 1. Remove disconnected
+        for (const id in remoteHorses) {
+            if (!presence[id]) {
+                const h = remoteHorses[id];
+                scene.remove(h.mesh);
+                delete remoteHorses[id];
+            }
+        }
+        
+        // 2. Add or Update
+        for (const id of connectedIds) {
+            if (id === room.clientId) continue; // Skip self
+            
+            const p = presence[id];
+            if (!p || !p.config) continue; // Not ready
+            
+            let remoteHorse = remoteHorses[id];
+            
+            // Create if missing
+            if (!remoteHorse) {
+                remoteHorse = new Horse(scene, null); // No audio listener for remotes
+                remoteHorse.config = p.config;
+                remoteHorse.applyConfig();
+                remoteHorses[id] = remoteHorse;
+            }
+            
+            // Update Data
+            remoteHorse.targetPos = new THREE.Vector3(p.x, p.y, p.z);
+            remoteHorse.targetRot = p.ry;
+            remoteHorse.speed = p.speed;
+            remoteHorse.isFlying = p.isFlying;
+            
+            // Apply config changes if they happened
+            if (JSON.stringify(remoteHorse.config) !== JSON.stringify(p.config)) {
+                 remoteHorse.config = p.config;
+                 remoteHorse.applyConfig();
+            }
+        }
+    });
+
+    isConnected = true;
+    console.log("Connected to room!", room.clientId);
+}
 
 // --- Input Handling ---
 let joystickManager;
@@ -276,6 +343,22 @@ function animate() {
     
     const dt = Math.min(clock.getDelta(), 0.1);
     
+    // Remote Player Interpolation & Animation
+    for (const id in remoteHorses) {
+        const rh = remoteHorses[id];
+        rh.mesh.visible = (state.mode === 'gameplay');
+        if (rh.targetPos) {
+            rh.mesh.position.lerp(rh.targetPos, dt * 10);
+            
+            // Smooth rotation
+            let rotDiff = rh.targetRot - rh.mesh.rotation.y;
+            while (rotDiff > Math.PI) rotDiff -= Math.PI * 2;
+            while (rotDiff < -Math.PI) rotDiff += Math.PI * 2;
+            rh.mesh.rotation.y += rotDiff * 10 * dt;
+        }
+        rh.update(dt);
+    }
+
     if (state.mode === 'customization') {
         // Rotate horse for display
         horse.mesh.rotation.y += dt * 0.5;
@@ -286,6 +369,9 @@ function animate() {
         camera.lookAt(0, 1, 0);
         
     } else {
+        // Wait for terrain
+        if (!terrain) return;
+
         // Gameplay physics
         const moveSpeed = horse.isFlying ? 15 : 6;
         
@@ -369,6 +455,19 @@ function animate() {
         horse.update(dt);
         updateMinimap(px, pz);
         
+        // Network Sync
+        if (isConnected) {
+            room.updatePresence({
+                x: horse.mesh.position.x,
+                y: horse.mesh.position.y,
+                z: horse.mesh.position.z,
+                ry: horse.mesh.rotation.y,
+                speed: horse.speed,
+                isFlying: horse.isFlying,
+                config: horse.config
+            });
+        }
+
         // Camera Follow (orbit around horse)
         const radius = 8;
         const heightBase = 5;
@@ -385,8 +484,17 @@ function animate() {
     renderer.render(scene, camera);
 }
 
-// Cleanup loading screen
-window.onload = () => {
+// Cleanup loading screen & Init
+window.onload = async () => {
+    // Start Network
+    try {
+        await initMultiplayer();
+    } catch(e) {
+        console.error("Multiplayer Init Failed", e);
+        // Fallback terrain if offline
+        terrain = new Terrain(scene, 12345);
+    }
+
     setTimeout(() => {
         document.getElementById('loading-screen').style.opacity = 0;
         setTimeout(() => document.getElementById('loading-screen').remove(), 500);

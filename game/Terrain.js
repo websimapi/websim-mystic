@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { Perlin } from '../utils/Perlin.js';
 
 export class Terrain {
-    constructor(scene) {
+    constructor(scene, seed = 12345) {
         this.scene = scene;
-        this.perlin = new Perlin();
+        this.perlin = new Perlin(seed);
         this.chunks = {};
         this.chunkSize = 32;
         this.renderDistance = 2; // Radius of chunks to keep loaded

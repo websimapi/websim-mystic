@@ -50,19 +50,21 @@ export class Horse {
         this.materials.setTextures(this.wingTexture, this.starMark);
 
         // Audio
-        this.audioLoader = new THREE.AudioLoader();
-        this.hoofSound = new THREE.Audio(this.listener);
-        this.magicSound = new THREE.Audio(this.listener);
-        
-        this.audioLoader.load('hoofbeat.mp3', (buffer) => {
-            this.hoofSound.setBuffer(buffer);
-            this.hoofSound.setVolume(0.3);
-        });
-        
-        this.audioLoader.load('magic_shimmer.mp3', (buffer) => {
-            this.magicSound.setBuffer(buffer);
-            this.magicSound.setVolume(0.4);
-        });
+        if (this.listener) {
+            this.audioLoader = new THREE.AudioLoader();
+            this.hoofSound = new THREE.Audio(this.listener);
+            this.magicSound = new THREE.Audio(this.listener);
+            
+            this.audioLoader.load('hoofbeat.mp3', (buffer) => {
+                this.hoofSound.setBuffer(buffer);
+                this.hoofSound.setVolume(0.3);
+            });
+            
+            this.audioLoader.load('magic_shimmer.mp3', (buffer) => {
+                this.magicSound.setBuffer(buffer);
+                this.magicSound.setVolume(0.4);
+            });
+        }
     }
 
     buildModel() {
@@ -146,7 +148,7 @@ export class Horse {
 
             // Hoofbeats
             if (!this.isFlying && Math.sin(this.animationTime) > 0.95) {
-                if (this.hoofSound.buffer && !this.hoofSound.isPlaying && this.speed > 0.1) {
+                if (this.hoofSound && this.hoofSound.buffer && !this.hoofSound.isPlaying && this.speed > 0.1) {
                      this.hoofSound.play();
                 }
             }
@@ -189,7 +191,7 @@ export class Horse {
     }
     
     playMagicSound() {
-        if(this.magicSound.buffer && !this.magicSound.isPlaying) {
+        if(this.magicSound && this.magicSound.buffer && !this.magicSound.isPlaying) {
             this.magicSound.play();
         }
     }
