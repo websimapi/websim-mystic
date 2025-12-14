@@ -255,7 +255,8 @@ export class Horse {
              // 3. Detailed Feathers (Procedural Fan)
              // We use flattened cubes arranged in a nice fan shape for a clean, stylized look
              
-             const createFeathers = (parent, count, lengthScale, widthScale, startOffset, angleOffset, colorMat) => {
+             // Updated to accept segmentLen for different bone lengths
+             const createFeathers = (parent, count, lengthScale, widthScale, startOffset, angleOffset, colorMat, segmentLen) => {
                  for(let i=0; i<count; i++) {
                      const t = i / (count - 1);
                      
@@ -269,7 +270,7 @@ export class Horse {
                      const feather = new THREE.Mesh(fGeo, colorMat);
                      
                      // Position along the bone
-                     const xPos = startOffset + t * (forearmLength * 0.85);
+                     const xPos = startOffset + t * (segmentLen * 0.85);
                      feather.position.set(xPos, 0, 0);
                      
                      // Fan rotation
@@ -286,16 +287,17 @@ export class Horse {
                  }
              };
 
-             // Primary Feathers (Long, outer)
-             createFeathers(forearmGroup, 9, 1.4, 0.25, 0.1, 0, this.matWing);
+             // Primary Feathers (Long, outer on Forearm)
+             createFeathers(forearmGroup, 9, 1.4, 0.25, 0.1, 0, this.matWing, forearmLength);
 
-             // Secondary Feathers (Attached to arm/elbow area)
-             // We attach these to the forearm group but position them closer to the joint
-             // or actually attach to the arm? Real birds attach secondaries to the ulna (forearm).
-             // Our 'forearm' covers that.
+             // Secondary Feathers (Coverts on Forearm)
+             createFeathers(forearmGroup, 7, 0.6, 0.2, 0.15, 0.1, this.matWing, forearmLength);
+
+             // NEW: Tertiary Feathers (Inner wing on Main Arm) - Fills gap to body
+             createFeathers(arm, 6, 1.0, 0.25, 0.1, 0.8, this.matWing, armLength);
              
-             // Coverts (Top layer, shorter)
-             createFeathers(forearmGroup, 7, 0.6, 0.2, 0.15, 0.1, this.matWing);
+             // NEW: Tertiary Coverts (on Main Arm)
+             createFeathers(arm, 5, 0.5, 0.2, 0.1, 0.85, this.matWing, armLength);
 
              this.wingsGroup.add(wingGroup);
              // Return structure for animation:
